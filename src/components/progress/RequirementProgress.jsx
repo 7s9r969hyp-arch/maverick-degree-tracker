@@ -70,7 +70,10 @@ function CourseRow({ item }) {
 
 function ElectiveGroupBlock({ group }) {
   const [selectedDiscipline, setSelectedDiscipline] = useState("");
-  const displayOptions = group.options.filter((o) => !isRangeCode(o.course_code));
+  const nonRangeOptions = group.options.filter((o) => !isRangeCode(o.course_code));
+  // Never hide a listed requirement: if a range placeholder could not be expanded
+  // into individual courses, show the range itself.
+  const displayOptions = nonRangeOptions.length > 0 ? nonRangeOptions : group.options;
   const disciplines = [...new Set(displayOptions.map((o) => getDept(o.course_code)))].filter(Boolean).sort();
   const visibleOptions = selectedDiscipline
     ? displayOptions.filter((o) => getDept(o.course_code) === selectedDiscipline)
