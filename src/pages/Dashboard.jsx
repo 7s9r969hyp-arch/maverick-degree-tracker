@@ -6,6 +6,7 @@ import TranscriptManager from "@/components/transcript/TranscriptManager";
 import PlannedCourseManager from "@/components/transcript/PlannedCourseManager";
 import ProgressOverview from "@/components/progress/ProgressOverview";
 import RequirementProgress from "@/components/progress/RequirementProgress";
+import RegistrationNote from "@/components/calendar/RegistrationNote";
 import RemainingSummary from "@/components/progress/RemainingSummary";
 import { analyzeProgress } from "@/lib/degreeUtils";
 import { mnsuCourseCatalog } from "@/lib/mnsuCatalog";
@@ -261,6 +262,10 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-6xl mx-auto px-5 py-8">
+        <div className="mb-6">
+          <RegistrationNote />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <section className="rounded-2xl border bg-card p-6 shadow-sm">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">

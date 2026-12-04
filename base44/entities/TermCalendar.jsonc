@@ -1,0 +1,109 @@
+{
+  "name": "TermCalendar",
+  "type": "object",
+  "properties": {
+    "term_name": {
+      "type": "string",
+      "title": "Term Name",
+      "description": "e.g. Spring 2027"
+    },
+    "term_code": {
+      "type": "string",
+      "title": "Term Code",
+      "description": "e.g. 20275"
+    },
+    "early_registration": {
+      "type": "string",
+      "format": "date",
+      "title": "Early Registration Begins"
+    },
+    "priority_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Priority Registration Start"
+    },
+    "priority_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Priority Registration End"
+    },
+    "regular_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Regular Registration Start"
+    },
+    "regular_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Regular Registration End"
+    },
+    "open_registration": {
+      "type": "string",
+      "format": "date",
+      "title": "Open to All Students"
+    },
+    "classes_start": {
+      "type": "string",
+      "format": "date",
+      "title": "First Day of Classes"
+    },
+    "add_drop_deadline": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day to Add/Drop (Full Term)"
+    },
+    "grading_method_deadline": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day to Change Grading Method (Full Term)"
+    },
+    "withdraw_deadline": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Day to Withdraw (Full Term)"
+    },
+    "credit_level_starts": {
+      "type": "array",
+      "title": "Registration Start by Credit Level",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Credit Level"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          }
+        }
+      }
+    },
+    "source_url": {
+      "type": "string",
+      "title": "Official Calendar URL"
+    }
+  },
+  "required": [
+    "term_name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
