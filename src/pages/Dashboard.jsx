@@ -68,7 +68,15 @@ export default function Dashboard() {
   useEffect(() => {
     (async () => {
       try {
-        const allReqs = await base44.entities.Requirement.list("category", 2000);
+        // Load every requirement record (the catalog exceeds a single page, and a
+        // partial list made program cards ignore elective groups).
+        const allReqs = [];
+        let cursor = null;
+        do {
+          const page = await base44.entities.Requirement.list({ sort: "category", limit: 2000, cursor });
+          allReqs.push(...page.items);
+          cursor = page.next_cursor;
+        } while (cursor && allReqs.length < 10000);
         setCatalogRequirements(allReqs);
         const catalog = {};
         // Start with the full MNSU catalog (all GE courses from the academic catalog)
