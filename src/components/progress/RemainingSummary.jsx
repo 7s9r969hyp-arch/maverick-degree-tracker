@@ -96,29 +96,51 @@ export default function RemainingSummary({ analysis }) {
         <div>
           <div className="flex items-center gap-2 mb-2">
             <AlertCircle className="h-4 w-4 text-amber-500" />
-            <h4 className="text-sm font-medium">Elective groups needing credits</h4>
+            <h4 className="text-sm font-medium">Elective groups still needed</h4>
           </div>
           <div className="flex flex-col gap-1.5">
-            {unsatisfiedGroups.map((g) => (
-              <div key={g.label} className="flex items-center justify-between rounded-md border bg-amber-50/50 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm">{g.label}</span>
-                  {!g.satisfied && g.projectedSatisfied && g.plannedCredits > 0 && (
-                    <span className="text-[11px] text-violet-600 flex items-center gap-0.5">
-                      <CalendarPlus className="h-3 w-3" /> covered by planned
-                    </span>
-                  )}
-                  {!g.satisfied && g.projectedSatisfied && g.plannedCredits === 0 && (
-                    <span className="text-[11px] text-blue-600 flex items-center gap-0.5">
-                      <Clock className="h-3 w-3" /> covered by in-progress
-                    </span>
-                  )}
+            {unsatisfiedGroups.map((g) => {
+              const disciplinesShort = Math.max(0, (g.minDisciplines || 0) - (g.distinctDisciplines || 0));
+              const purpleShort = Math.max(0, (g.minPurpleCredits || 0) - (g.completedPurpleCredits || 0));
+              return (
+                <div key={g.label} className="flex items-center justify-between gap-3 rounded-md border bg-amber-50/50 px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-sm truncate">{g.label}</span>
+                    {!g.satisfied && g.projectedSatisfied && g.plannedCredits > 0 && (
+                      <span className="text-[11px] text-violet-600 flex items-center gap-0.5 shrink-0">
+                        <CalendarPlus className="h-3 w-3" /> covered by planned
+                      </span>
+                    )}
+                    {!g.satisfied && g.projectedSatisfied && g.plannedCredits === 0 && (
+                      <span className="text-[11px] text-blue-600 flex items-center gap-0.5 shrink-0">
+                        <Clock className="h-3 w-3" /> covered by in-progress
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs text-muted-foreground text-right shrink-0">
+                    {g.remainingCredits > 0 && (
+                      <span>
+                        {g.remainingCredits} more credit{g.remainingCredits === 1 ? "" : "s"} needed
+                      </span>
+                    )}
+                    {g.remainingCredits > 0 && disciplinesShort > 0 && <span className="px-1">·</span>}
+                    {disciplinesShort > 0 && (
+                      <span className="font-medium text-amber-700">
+                        {disciplinesShort} more discipline{disciplinesShort === 1 ? "" : "s"} needed
+                      </span>
+                    )}
+                    {(g.remainingCredits > 0 || disciplinesShort > 0) && purpleShort > 0 && (
+                      <span className="px-1">·</span>
+                    )}
+                    {purpleShort > 0 && (
+                      <span className="font-medium text-violet-700">
+                        {purpleShort} more purple credit{purpleShort === 1 ? "" : "s"} needed
+                      </span>
+                    )}
+                  </span>
                 </div>
-                <span className="text-xs text-muted-foreground">
-                  {g.remainingCredits} more credit{g.remainingCredits === 1 ? "" : "s"} needed
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
