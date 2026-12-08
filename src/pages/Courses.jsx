@@ -5,6 +5,7 @@ import { ArrowLeft, BookOpen, ExternalLink, Loader2, Search, Users } from "lucid
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CourseOfferingCard from "@/components/courses/CourseOfferingCard";
+import OfferingForecast from "@/components/courses/OfferingForecast";
 
 const SOURCE_URL = "https://secure2.mnsu.edu/ClassSchedule/";
 
@@ -14,13 +15,15 @@ export default function Courses() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [matches, setMatches] = useState([]);
 
-  const lookup = async (force = false) => {
-    const code = query.trim();
+  const lookup = async (code, force = false) => {
     if (!code) return;
     if (force) setRefreshing(true);
     else setLoading(true);
     setError("");
+    setMatches([]);
     try {
       const res = await base44.functions.invoke("fetchCourseOfferings", { course_code: code, force });
       if (res.data?.error) {
@@ -35,6 +38,39 @@ export default function Courses() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const findCourse = async () => {
+    const text = query.trim();
+    if (!text) return;
+    setSearching(true);
+    setError("");
+    setMatches([]);
+    try {
+      const res = await base44.functions.invoke("searchCourses", { query: text });
+      if (res.data?.error) {
+        setError(res.data.error);
+        setResult(null);
+        return;
+      }
+      const found = res.data?.results || [];
+      if (found.length === 0) {
+        setError(`No course matched “${text}”. Try a course code such as ENG 101.`);
+        setResult(null);
+        return;
+      }
+      if (found.length === 1) {
+        await lookup(found[0].course_code);
+        return;
+      }
+      setMatches(found);
+      setResult(null);
+    } catch (e) {
+      setError("Couldn't search the course catalog. Try again in a moment.");
+      setResult(null);
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -67,7 +103,7 @@ export default function Courses() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              lookup(false);
+              findCourse();
             }}
             className="flex flex-col sm:flex-row gap-2"
           >
@@ -76,12 +112,16 @@ export default function Courses() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Course code, e.g. CIS 121"
-                className="pl-9 uppercase placeholder:normal-case"
+                placeholder="ENG 101, English 101, or a course name"
+                className="pl-9"
               />
             </div>
-            <Button type="submit" disabled={loading || !query.trim()}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Look up course"}
+            <Button type="submit" disabled={loading || searching || !query.trim()}>
+              {loading || searching ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Look up course"
+              )}
             </Button>
           </form>
           <p className="mt-3 text-[11px] text-muted-foreground">
@@ -93,9 +133,27 @@ export default function Courses() {
             lookup.
           </p>
           {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+          {matches.length > 0 && (
+            <div className="mt-4 border-t pt-4">
+              <p className="mb-2 text-xs text-muted-foreground">Pick the course you meant:</p>
+              <div className="flex flex-col gap-1.5">
+                {matches.map((match) => (
+                  <button
+                    key={match.course_code}
+                    type="button"
+                    onClick={() => lookup(match.course_code)}
+                    className="flex flex-wrap items-baseline gap-x-2 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted"
+                  >
+                    <span className="font-medium">{match.course_code}</span>
+                    <span className="text-muted-foreground">{match.course_name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
-        {loading && (
+        {(loading || searching) && (
           <div className="flex flex-col gap-3">
             {[...Array(3)].map((_, i) => (
               <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
@@ -114,7 +172,12 @@ export default function Courses() {
                     {result.credits ? ` · ${result.credits}` : ""}
                   </p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => lookup(true)} disabled={refreshing}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => lookup(result.course_code, true)}
+                  disabled={refreshing}
+                >
                   {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Refresh from MNSU"}
                 </Button>
               </div>
@@ -163,6 +226,8 @@ export default function Courses() {
               </div>
             </section>
 
+            <OfferingForecast forecast={result.forecast} termsChecked={result.termsChecked} />
+
             <div className="flex flex-col gap-3">
               {offerings.map((offering) => (
                 <CourseOfferingCard key={offering.term_code} offering={offering} />
@@ -185,7 +250,7 @@ export default function Courses() {
           </>
         )}
 
-        {!loading && !result && !error && (
+        {!loading && !searching && !result && !error && (
           <div className="text-center py-16">
             <BookOpen className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
             <p className="text-muted-foreground">

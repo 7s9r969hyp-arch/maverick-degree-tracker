@@ -3,7 +3,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 const CURRENT_URL = 'https://secure2.mnsu.edu/ClassSchedule/';
 const ARCHIVE_URL = 'https://secure2.mnsu.edu/ClassSchedule/Archive';
 const SEASONS = ['Spring', 'Summer', 'Fall'];
-const TERMS_BACK = 6;
+const TERMS_BACK = 9;
 
 function stripTags(value) {
   return String(value)
@@ -149,6 +149,49 @@ function buildSummary(offerings) {
   };
 }
 
+// How often the course ran in each season of the terms checked, projected onto the
+// next three terms (the coming year) as an estimated likelihood.
+function buildForecast(offerings, terms) {
+  const offered = new Set(
+    offerings.filter((offering) => (offering.sections || []).length > 0).map((offering) => String(offering.term_code))
+  );
+
+  const bySeason = {};
+  terms.forEach((term) => {
+    const bucket = bySeason[term.season] || (bySeason[term.season] = { checked: 0, offered: 0 });
+    bucket.checked += 1;
+    if (offered.has(String(term.code))) bucket.offered += 1;
+  });
+
+  const order = ['Spring', 'Summer', 'Fall'];
+  const upcoming = [];
+  const latest = terms[0];
+  if (latest) {
+    let index = order.indexOf(latest.season);
+    let year = latest.year;
+    for (let i = 0; i < 3; i += 1) {
+      index += 1;
+      if (index > 2) {
+        index = 0;
+        year += 1;
+      }
+      upcoming.push({ season: order[index], year });
+    }
+  }
+
+  return upcoming.map((term) => {
+    const bucket = bySeason[term.season] || { checked: 0, offered: 0 };
+    return {
+      season: term.season,
+      year: term.year,
+      label: `${term.season} ${term.year}`,
+      checked: bucket.checked,
+      offered: bucket.offered,
+      likelihood: bucket.checked > 0 ? Math.round((bucket.offered / bucket.checked) * 100) : null,
+    };
+  });
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -236,6 +279,7 @@ export default async function (req) {
       credits: latest ? latest.credits : '',
       offerings,
       summary: buildSummary(offerings),
+      forecast: buildForecast(offerings, terms),
       termsChecked: terms.length,
       source_url: CURRENT_URL,
     });
