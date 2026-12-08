@@ -22,8 +22,13 @@ export function currentTermIndex(date = new Date()) {
   return year * 3 + 2;
 }
 
+// The current term is already underway, so planning always begins with the next one.
+export function upcomingTermIndex(date = new Date()) {
+  return currentTermIndex(date) + 1;
+}
+
 export function graduationTermOptions(count = 18) {
-  const start = currentTermIndex();
+  const start = upcomingTermIndex();
   return Array.from({ length: count }, (_, i) => termLabel(start + i));
 }
 
@@ -40,7 +45,7 @@ export function buildRoadmap({ analysis, plannedCourses = [], settings }) {
     return { plan: [], leftover: [], warnings: [], totalCredits: 0, capacity, needsSetup: true };
   }
 
-  const startIndex = currentTermIndex();
+  const startIndex = upcomingTermIndex();
   const termIndexes = [];
   for (let i = startIndex; i <= graduation.index; i += 1) {
     if (!includeSummer && SEASONS[i % 3] === "Summer") continue;
@@ -54,7 +59,7 @@ export function buildRoadmap({ analysis, plannedCourses = [], settings }) {
       warnings: [
         {
           type: "past",
-          text: `${settings.graduation_term} has already passed. Pick a future graduation term.`,
+          text: `${settings.graduation_term} is the current term or earlier, so there are no future terms to plan. Pick a later graduation term.`,
         },
       ],
       totalCredits: 0,

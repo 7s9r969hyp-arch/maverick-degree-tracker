@@ -4,6 +4,7 @@ import { Route, Settings2, AlertTriangle, Info, CalendarRange } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { buildRoadmap } from "@/lib/roadmap";
 import RoadmapSettingsDialog from "./RoadmapSettingsDialog";
+import CourseCodeLink from "@/components/courses/CourseCodeLink";
 
 export default function RoadmapPanel({ analysis, plannedCourses }) {
   const [settings, setSettings] = useState(null);
@@ -87,7 +88,7 @@ export default function RoadmapPanel({ analysis, plannedCourses }) {
                     {term.courses.map((course) => (
                       <div key={course.course_code} className="rounded-lg border bg-muted/20 px-2.5 py-1.5">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-sm font-medium">{course.course_code}</span>
+                          <CourseCodeLink code={course.course_code} className="text-sm font-medium" />
                           <span className="ml-auto text-[11px] text-muted-foreground shrink-0">
                             {course.credits} cr
                           </span>

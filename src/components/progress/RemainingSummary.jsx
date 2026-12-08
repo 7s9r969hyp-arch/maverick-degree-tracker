@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertCircle, BookMarked, Clock, CalendarPlus } from "lucide-react";
+import CourseCodeLink from "@/components/courses/CourseCodeLink";
 
 export default function RemainingSummary({ analysis }) {
   const { remainingRequired, unsatisfiedGroups, inProgressRequired, plannedRequired, projectedUnsatisfiedGroups } = analysis;
@@ -32,7 +33,7 @@ export default function RemainingSummary({ analysis }) {
                 key={r.id || r.course_code}
                 className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs"
               >
-                <span className="font-medium">{r.course_code}</span>
+                <CourseCodeLink code={r.course_code} className="font-medium" />
                 <span className="text-muted-foreground">{r.credits}cr</span>
               </span>
             ))}
@@ -53,7 +54,7 @@ export default function RemainingSummary({ analysis }) {
                 key={r.id || r.course_code}
                 className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs"
               >
-                <span className="font-medium">{r.course_code}</span>
+                <CourseCodeLink code={r.course_code} className="font-medium" />
                 <span className="text-muted-foreground">{r.credits}cr</span>
               </span>
             ))}
@@ -74,7 +75,7 @@ export default function RemainingSummary({ analysis }) {
                 key={r.id || r.course_code}
                 className="inline-flex items-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-xs"
               >
-                <span className="font-medium">{r.course_code}</span>
+                <CourseCodeLink code={r.course_code} className="font-medium" />
                 <span className="text-muted-foreground">{r.credits}cr</span>
               </span>
             ))}
