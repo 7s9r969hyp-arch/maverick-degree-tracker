@@ -1,0 +1,51 @@
+{
+  "name": "PlanSettings",
+  "type": "object",
+  "properties": {
+    "graduation_term": {
+      "type": "string",
+      "title": "Proposed graduation term",
+      "description": "e.g. Spring 2029"
+    },
+    "max_credits_per_term": {
+      "type": "number",
+      "title": "Max credits per term",
+      "default": 15
+    },
+    "include_summer": {
+      "type": "boolean",
+      "title": "Include summer terms",
+      "default": false
+    },
+    "pacing": {
+      "type": "string",
+      "title": "Pacing",
+      "enum": [
+        "even",
+        "frontload"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "even"
+    }
+  },
+  "required": [
+    "graduation_term"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

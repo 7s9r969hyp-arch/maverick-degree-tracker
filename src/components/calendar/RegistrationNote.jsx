@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import RegistrationWindowList from "./RegistrationWindowList";
 import TermDeadlineList from "./TermDeadlineList";
 import TermEditDialog from "./TermEditDialog";
+import ReminderOptIn from "@/components/reminders/ReminderOptIn";
 
 export default function RegistrationNote() {
   const { user } = useAuth();
@@ -49,6 +50,7 @@ export default function RegistrationNote() {
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <ReminderOptIn />
           {term.source_url && (
             <a
               href={term.source_url}

@@ -1,0 +1,103 @@
+{
+  "name": "CourseOffering",
+  "type": "object",
+  "properties": {
+    "course_code": {
+      "type": "string",
+      "title": "Course code",
+      "description": "e.g. CIS 121"
+    },
+    "course_name": {
+      "type": "string",
+      "title": "Course name"
+    },
+    "credits": {
+      "type": "string",
+      "title": "Credits"
+    },
+    "term": {
+      "type": "string",
+      "title": "Term",
+      "description": "e.g. Fall 2026"
+    },
+    "term_code": {
+      "type": "string",
+      "title": "Term code",
+      "description": "MNSU term code, e.g. 20273"
+    },
+    "sections": {
+      "type": "array",
+      "title": "Sections",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "days": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "instructor": {
+            "type": "string"
+          },
+          "delivery": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source_url": {
+      "type": "string",
+      "title": "Source"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Fetched at"
+    }
+  },
+  "required": [
+    "course_code",
+    "term"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

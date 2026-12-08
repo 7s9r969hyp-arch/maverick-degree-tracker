@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
-import { GraduationCap, Sparkles, CalendarPlus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { GraduationCap, Sparkles, CalendarPlus, BookOpen } from "lucide-react";
 import ProgramSelector from "@/components/major/ProgramSelector";
 import TranscriptManager from "@/components/transcript/TranscriptManager";
 import PlannedCourseManager from "@/components/transcript/PlannedCourseManager";
@@ -8,6 +9,7 @@ import ProgressOverview from "@/components/progress/ProgressOverview";
 import RequirementProgress from "@/components/progress/RequirementProgress";
 import RegistrationNote from "@/components/calendar/RegistrationNote";
 import RemainingSummary from "@/components/progress/RemainingSummary";
+import RoadmapPanel from "@/components/roadmap/RoadmapPanel";
 import { analyzeProgress } from "@/lib/degreeUtils";
 import { mnsuCourseCatalog } from "@/lib/mnsuCatalog";
 import { useToast } from "@/components/ui/use-toast";
@@ -263,9 +265,17 @@ export default function Dashboard() {
             <h1 className="text-base font-semibold leading-tight">Maverick Degree Audit</h1>
             <p className="text-xs text-muted-foreground">Minnesota State University, Mankato</p>
           </div>
-          <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <Sparkles className="h-3 w-3" /> Major progress tracker
-          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/courses"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Course schedule
+            </Link>
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Sparkles className="h-3 w-3" /> Major progress tracker
+            </span>
+          </div>
         </div>
       </header>
 
@@ -338,6 +348,10 @@ export default function Dashboard() {
                 </h2>
               </div>
               <RemainingSummary analysis={overallAnalysis} />
+            </section>
+
+            <section className="rounded-2xl border bg-card p-6 shadow-sm">
+              <RoadmapPanel analysis={overallAnalysis} plannedCourses={plannedCourses} />
             </section>
 
             <section className="rounded-2xl border bg-card p-6 shadow-sm">

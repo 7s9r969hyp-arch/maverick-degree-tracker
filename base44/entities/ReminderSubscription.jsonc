@@ -1,0 +1,58 @@
+{
+  "name": "ReminderSubscription",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "title": "Email address"
+    },
+    "phone": {
+      "type": "string",
+      "title": "Mobile number"
+    },
+    "email_enabled": {
+      "type": "boolean",
+      "title": "Email reminders",
+      "default": true
+    },
+    "sms_enabled": {
+      "type": "boolean",
+      "title": "Text reminders",
+      "default": false
+    },
+    "active": {
+      "type": "boolean",
+      "title": "Reminders active",
+      "default": true
+    },
+    "consented_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Consent given at"
+    },
+    "sent_keys": {
+      "type": "array",
+      "title": "Sent reminders",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
