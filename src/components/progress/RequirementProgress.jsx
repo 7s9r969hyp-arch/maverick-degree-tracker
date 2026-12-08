@@ -9,6 +9,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { parseRangeCode } from "@/lib/degreeUtils";
+import CourseCodeLink from "@/components/courses/CourseCodeLink";
 
 const getDept = (code) => {
   const m = (code || "").match(/^([A-Za-z]+)/);
@@ -39,14 +40,15 @@ function CourseRow({ item }) {
       )}
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
-          <span className={cn(
-            "text-sm font-medium",
-            done && "text-muted-foreground line-through",
-            inProgress && "text-blue-600",
-            planned && "text-violet-600"
-          )}>
-            {item.course_code}
-          </span>
+          <CourseCodeLink
+            code={item.course_code}
+            className={cn(
+              "text-sm font-medium",
+              done && "text-muted-foreground line-through",
+              inProgress && "text-blue-600",
+              planned && "text-violet-600"
+            )}
+          />
           {item.course_name && (
             <span className="text-xs text-muted-foreground truncate">{item.course_name}</span>
           )}
@@ -189,7 +191,7 @@ function ElectiveGroupBlock({ group }) {
               ) : (
                 <Circle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               )}
-              <span className="font-medium">{opt.course_code}</span>
+              <CourseCodeLink code={opt.course_code} className="font-medium" />
               {opt.course_tag && (
                 <span className={cn(
                   "text-[10px] px-1 rounded font-medium shrink-0",

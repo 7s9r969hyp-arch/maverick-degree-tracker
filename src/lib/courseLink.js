@@ -1,0 +1,1 @@
+export const courseLink = (code) => `/courses/${encodeURIComponent((code || "").trim())}`;

@@ -3,6 +3,7 @@ import { Plus, Trash2, CalendarPlus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import CourseCodeLink from "@/components/courses/CourseCodeLink";
 
 const selectClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -151,7 +152,7 @@ export default function PlannedCourseManager({ courses, courseCatalog, onAdd, on
             <CalendarPlus className="h-3.5 w-3.5 text-violet-500 shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-sm">{c.course_code}</span>
+                <CourseCodeLink code={c.course_code} className="font-medium text-sm" />
                 {c.term && (
                   <span className="text-xs text-violet-600">{c.term}</span>
                 )}

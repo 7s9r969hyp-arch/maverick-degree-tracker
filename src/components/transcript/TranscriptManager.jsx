@@ -14,6 +14,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import { cn } from "@/lib/utils";
+import CourseCodeLink from "@/components/courses/CourseCodeLink";
 
 const selectClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
@@ -133,7 +134,7 @@ export default function TranscriptManager({ courses, courseCatalog, onAdd, onBul
       {c.status === "in_progress" && <Clock className="h-3 w-3 text-blue-500 shrink-0" />}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-sm">{c.course_code}</span>
+          <CourseCodeLink code={c.course_code} className="font-medium text-sm" />
           {c.grade && (
             <span className="text-xs text-muted-foreground">{c.grade}</span>
           )}

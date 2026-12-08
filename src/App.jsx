@@ -13,6 +13,7 @@ import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import Dashboard from '@/pages/Dashboard';
 import Courses from '@/pages/Courses';
+import CourseDetail from '@/pages/CourseDetail';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -48,6 +49,7 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/courses" element={<Courses />} />
+        <Route path="/courses/:courseCode" element={<CourseDetail />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
