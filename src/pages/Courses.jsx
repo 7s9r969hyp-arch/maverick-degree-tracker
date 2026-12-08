@@ -5,6 +5,7 @@ import { ArrowLeft, BookOpen, ChevronRight, Loader2, Search } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { courseLink } from "@/lib/courseLink";
+import TermCourseBrowser from "@/components/courses/TermCourseBrowser";
 
 const SOURCE_URL = "https://secure2.mnsu.edu/ClassSchedule/";
 
@@ -96,6 +97,8 @@ export default function Courses() {
           </p>
           {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
         </section>
+
+        <TermCourseBrowser />
 
         {matches.length > 0 && (
           <section className="rounded-2xl border bg-card p-6 shadow-sm">

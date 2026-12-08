@@ -62,6 +62,11 @@ export default function CourseOfferingCard({ offering }) {
         <span className="text-sm font-semibold flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
           {offering.term}
+          {offering.open_for_registration && (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
+              Registration open
+            </span>
+          )}
         </span>
         <span className="text-[11px] text-muted-foreground">
           {sections.length > 0

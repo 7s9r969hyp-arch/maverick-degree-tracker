@@ -1,124 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import {
+  CURRENT_URL,
+  ARCHIVE_URL,
+  openSession,
+  searchTerm,
+  parseCourseSections,
+} from '../../shared/mnsuSchedule.ts';
 
-const CURRENT_URL = 'https://secure2.mnsu.edu/ClassSchedule/';
-const ARCHIVE_URL = 'https://secure2.mnsu.edu/ClassSchedule/Archive';
-const SEASONS = ['Spring', 'Summer', 'Fall'];
-const TERMS_BACK = 9;
-
-function stripTags(value) {
-  return String(value)
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function termCode(season, year) {
-  if (season === 'Spring') return `${year}5`;
-  if (season === 'Summer') return `${year + 1}1`;
-  return `${year + 1}3`;
-}
-
-function recentTerms(count) {
-  const now = new Date();
-  const month = now.getUTCMonth();
-  const year = now.getUTCFullYear();
-  const current = month <= 4 ? year * 3 : month <= 6 ? year * 3 + 1 : year * 3 + 2;
-  const out = [];
-  for (let i = 0; i < count && current - i >= 0; i += 1) {
-    const index = current - i;
-    const season = SEASONS[index % 3];
-    const y = Math.floor(index / 3);
-    out.push({ season, year: y, label: `${season} ${y}`, code: termCode(season, y) });
-  }
-  return out;
-}
-
-async function openSession(url) {
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
-    signal: AbortSignal.timeout(15000),
-  });
-  const html = await res.text();
-  const token = (html.match(/name="__RequestVerificationToken"[^>]*value="([^"]+)"/i) || [])[1] || '';
-  const cookies = typeof res.headers.getSetCookie === 'function'
-    ? res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
-    : '';
-  const termCodes = [...html.matchAll(/<option value="(\d{5})"/g)].map((m) => m[1]);
-  return { token, cookies, termCodes };
-}
-
-async function searchTerm(url, session, code, subject) {
-  const body = new URLSearchParams({
-    __RequestVerificationToken: session.token,
-    yrtr: code,
-    subj: subject,
-    division_code: '',
-    campusId: '1',
-    classLevelId: '',
-    courseNumber: '',
-    courseId: '',
-    startTimeId: '',
-    endTimeId: '',
-    days: '',
-    Command: 'All Sections',
-  });
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': 'Mozilla/5.0',
-      Cookie: session.cookies,
-      Referer: url,
-    },
-    body: body.toString(),
-    signal: AbortSignal.timeout(20000),
-  });
-  return await res.text();
-}
-
-// Pulls one course's sections out of the university's results table.
-function parseCourse(html, target) {
-  const rows = html.match(/<tr[\s\S]*?<\/tr>/gi) || [];
-  const sections = [];
-  let courseName = '';
-  let credits = '';
-  let active = false;
-
-  for (const row of rows) {
-    if (/courseSubjectHeading/.test(row)) {
-      const text = stripTags(row);
-      const match = text.match(/^([A-Z]{2,6})\s*(\d+[A-Z]*)\s*-\s*(.*?)\s*\(([^)]*)\)\s*$/);
-      if (!match) {
-        active = false;
-        continue;
-      }
-      active = `${match[1]}${match[2]}` === target;
-      if (active) {
-        courseName = match[3].trim();
-        credits = match[4].trim();
-      }
-      continue;
-    }
-    if (!active) continue;
-    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => stripTags(m[1]));
-    if (cells.length < 12) continue;
-    sections.push({
-      section: cells[1],
-      delivery: cells[2],
-      days: cells[4],
-      time: cells[5],
-      instructor: cells[8],
-      room: cells[7],
-      status: cells[11],
-    });
-  }
-
-  return { courseName, credits, sections };
-}
+const PAST_TERMS_BACK = 9;
 
 function buildSummary(offerings) {
   const instructorCounts = {};
@@ -192,6 +81,15 @@ function buildForecast(offerings, terms) {
   });
 }
 
+function withSeason(term) {
+  const match = term.label.match(/^(Spring|Summer|Fall)\s+(\d{4})$/i);
+  return {
+    ...term,
+    season: match ? match[1][0].toUpperCase() + match[1].slice(1).toLowerCase() : '',
+    year: match ? Number(match[2]) : 0,
+  };
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -211,37 +109,59 @@ export default async function (req) {
     const target = `${department}${number}`;
     const force = payload.force === true;
 
-    const terms = recentTerms(TERMS_BACK);
-    const existing = await base44.entities.CourseOffering.filter({ course_code: courseCode }, '-term_code', 30);
-    const have = new Set(existing.map((r) => r.term_code));
-    const needed = force ? terms : terms.filter((t) => !have.has(t.code));
+    const [currentSession, archiveSession] = await Promise.all([openSession(CURRENT_URL), openSession(ARCHIVE_URL)]);
 
-    let currentSession = null;
-    let archiveSession = null;
-    const fetched = [];
+    // Terms the university is publishing right now (current + open for registration),
+    // then the most recent past terms from the archive.
+    const activeTerms = currentSession.terms.map(withSeason);
+    const pastTerms = archiveSession.terms.slice(0, PAST_TERMS_BACK).map(withSeason);
+    const terms = [...activeTerms, ...pastTerms];
+    const activeCodes = new Set(activeTerms.map((t) => t.code));
 
-    if (needed.length > 0) {
-      [currentSession, archiveSession] = await Promise.all([openSession(CURRENT_URL), openSession(ARCHIVE_URL)]);
+    if (terms.length === 0) {
+      return Response.json({ error: 'Could not read the university term list. Try again in a moment.' }, { status: 502 });
     }
+
+    const existing = await base44.entities.CourseOffering.filter({ course_code: courseCode }, '-term_code', 60);
+    const byTerm = new Map();
+    existing.forEach((record) => {
+      const key = String(record.term_code);
+      const kept = byTerm.get(key);
+      if (!kept || String(record.fetched_at || '') > String(kept.fetched_at || '')) byTerm.set(key, record);
+    });
+
+    // Terms open for registration are always re-checked so newly published sections and
+    // last-minute changes show up; past terms are cached after the first lookup.
+    const needed = terms.filter((term) => {
+      const key = String(term.code);
+      if (force) return true;
+      if (activeCodes.has(key)) return true;
+      return !byTerm.has(key);
+    });
 
     const results = await Promise.allSettled(
       needed.map(async (term) => {
-        const isCurrent = currentSession.termCodes.includes(term.code);
+        const onCurrent = activeCodes.has(String(term.code));
         const html = await searchTerm(
-          isCurrent ? CURRENT_URL : ARCHIVE_URL,
-          isCurrent ? currentSession : archiveSession,
+          onCurrent ? CURRENT_URL : ARCHIVE_URL,
+          onCurrent ? currentSession : archiveSession,
           term.code,
           `${department} `
         );
-        const parsed = parseCourse(html, target);
+        const parsed = parseCourseSections(html, target);
         return { term, parsed };
       })
     );
 
+    const toCreate = [];
+    const toUpdate = [];
+
     for (const result of results) {
       if (result.status !== 'fulfilled') continue;
       const { term, parsed } = result.value;
-      fetched.push({
+      const key = String(term.code);
+      if (parsed.sections.length === 0) continue;
+      const record = {
         course_code: courseCode,
         course_name: parsed.courseName || '',
         credits: parsed.credits || '',
@@ -250,17 +170,26 @@ export default async function (req) {
         sections: parsed.sections,
         source_url: CURRENT_URL,
         fetched_at: new Date().toISOString(),
-      });
+      };
+      const previous = byTerm.get(key);
+      if (previous) {
+        toUpdate.push({ id: previous.id, ...record });
+        byTerm.set(key, { ...previous, ...record });
+      } else {
+        toCreate.push(record);
+        byTerm.set(key, record);
+      }
     }
 
-    // Only cache terms that actually list the course, so a term the university
-    // hasn't published yet gets checked again on the next lookup.
-    const withSections = fetched.filter((offering) => offering.sections.length > 0);
-    if (withSections.length > 0) {
-      await base44.asServiceRole.entities.CourseOffering.bulkCreate(withSections);
+    if (toCreate.length > 0) {
+      const created = await base44.asServiceRole.entities.CourseOffering.bulkCreate(toCreate);
+      (created || []).forEach((record) => byTerm.set(String(record.term_code), record));
+    }
+    if (toUpdate.length > 0) {
+      await base44.asServiceRole.entities.CourseOffering.bulkUpdate(toUpdate);
     }
 
-    const offerings = [...existing, ...withSections]
+    const offerings = [...byTerm.values()]
       .sort((a, b) => String(b.term_code).localeCompare(String(a.term_code)))
       .map((o) => ({
         term: o.term,
@@ -269,6 +198,7 @@ export default async function (req) {
         credits: o.credits,
         sections: o.sections || [],
         fetched_at: o.fetched_at,
+        open_for_registration: activeCodes.has(String(o.term_code)),
       }));
 
     const latest = offerings.find((o) => o.course_name);
@@ -281,6 +211,7 @@ export default async function (req) {
       summary: buildSummary(offerings),
       forecast: buildForecast(offerings, terms),
       termsChecked: terms.length,
+      active_terms: activeTerms.map((t) => t.label),
       source_url: CURRENT_URL,
     });
   } catch (error) {
